@@ -106,7 +106,7 @@ void flashcard(FlashcardSet *flashcard_set){
         {'s', "s", "star current", &flashcards_star},
         {27, " ", " ", &quit},
         {'q', "q / <esc>", " ", &quit},
-        {KEY_RESIZE, "?", "list keybinds", &flashcard_move}
+        {KEY_RESIZE, "? / <ctrl+/>", "list keybinds", &flashcard_move}
     };
 
 
@@ -136,7 +136,7 @@ void flashcard(FlashcardSet *flashcard_set){
     int side = 0;
     struct flashcard_metadata metadata = {flashcard_set, order, numCards, currentcard, side, text, FlashcardWindow, maxlength};
 
-    run(&metadata, flashcardKeybinds);
+    run(&metadata, flashcardKeybinds,false);
 
     erasewindow(FlashcardWindow);
 

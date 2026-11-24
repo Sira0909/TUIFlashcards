@@ -1,4 +1,4 @@
-//this quiz is excepted from using run() because ? is required for smth else and I don't want to deal with that :(
+//TODO: make this use run()
 #include "UI.h"
 #include <string.h>
 #include <study.h>

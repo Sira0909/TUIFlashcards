@@ -58,7 +58,7 @@ void pickMode(char* list){
         {10, "<enter>", "toggle", &Mode_select},
         {'q',"q / <esc>", "quit", &quit},
         {-1, " ", " ", NULL},
-        {KEY_RESIZE, "?", "list keybinds", &Mode_resize},
+        {KEY_RESIZE, "? / <ctrl+/>", "list keybinds", &Mode_resize},
     };
     struct modeMetadata metadata =Mode_setup(list);
     if (-1 == fill(metadata)) {
@@ -67,7 +67,7 @@ void pickMode(char* list){
     }
 
 
-    run(&metadata, getModeKeybinds);
+    run(&metadata, getModeKeybinds,false);
     erasewindow(metadata.mainPlayWindow);
     deleteSetPointer(&metadata.flashcard_set);
 }

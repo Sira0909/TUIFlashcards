@@ -120,9 +120,9 @@ bool get_settings(FlashcardSet *flashcard_set, bool* starred_only, bool* shuffle
         {10,"<enter>", "toggle",study_settings_select},
         {27," ", " ", quit},
         {'q',"q / <esc>", "quit", quit},
-        {KEY_RESIZE, "?", "list keybinds",&study_settings_resize}
+        {KEY_RESIZE, "? / <ctrl+/>", "list keybinds",&study_settings_resize}
     };
-    run(&setting_menu,settings_keybinds);
+    run(&setting_menu,settings_keybinds,false);
     return meta.settings_done;
 
 

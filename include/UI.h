@@ -17,6 +17,12 @@ struct _keybind {
 	char* desc;
         int (*effect)(void* structure);
 };
+typedef struct _defaultKeybindParameters{
+    int ch;
+    void* state;
+} defaultKeybindParameters;
+#define KEY_NEVER -1
+#define KEY_DEFAULT -2
 
 #define bind_keys(name, render_funct, count)\
     struct _keybind name[count] = {\
@@ -42,5 +48,6 @@ void showmsg(char* msg);
 int makeSelection(int numOptions, char (*options)[128], char* title);
 
 int quit(void* window);
-int run(void* window, struct _keybind* binds);
+#include <stdbool.h>
+int run(void* window, struct _keybind* binds, bool needsQuestionMark);
 #endif

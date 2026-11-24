@@ -3,6 +3,7 @@
 #include <ncurses.h>
 #include <animation.h>
 #include <signal.h>
+#include <macros.h>
 #include <unistd.h>
 #include <windows/window.h>
 #include <string.h>
@@ -31,7 +32,7 @@ void list_keybinds(struct _keybind* binds){
     for(int i = 1; i<numBinds; i++){
         mvwprintw(helpwindow, 3+i, 1, "%s", binds[i].name);
         
-        mvwprintw(helpwindow, 3+i, 31-strnlen(binds[i].desc,20), "%s", binds[i].desc);
+        mvwprintw(helpwindow, 3+i, 31-stringlen(binds[i].desc), "%s", binds[i].desc);
     }
 
     wrefresh(helpwindow);
@@ -39,7 +40,7 @@ void list_keybinds(struct _keybind* binds){
     erasewindow(helpwindow);
 
 }
-int run(void* window, struct _keybind* binds){
+int run(void* window, struct _keybind* binds, bool needsQuestionMark){
     int count = binds[0].keycode; //number of keybinds to handle
     int (*render)(void* structure) = binds[0].effect;
 
@@ -102,12 +103,20 @@ int run(void* window, struct _keybind* binds){
 
 #endif
         int ch = getch();
-	if(ch == '?'){//comes before so callers can do post-operations
+	if((!needsQuestionMark && ch == '?') ||ch==31 /* 31 is ctrl+/ */){//comes before so callers can do post-operations
 	    list_keybinds(binds);
 	}
+        int triggered=0;
         for(int i = 1; i<count; i++){
             if(ch == binds[i].keycode){
+                triggered=1;
                 int ret = binds[i].effect(window);
+                if(ret !=1){ // 1 on success and continue. typically, I use 0 for regular quit and 2 for special purposes such as main_menu needing to refresh its keybinds after settings change.
+                    return ret;
+                }
+            }
+            if(binds[i].keycode==KEY_DEFAULT && triggered==0){
+                int ret = binds[i].effect(&((defaultKeybindParameters){ch,window}));
                 if(ret !=1){ // 1 on success and continue. typically, I use 0 for regular quit and 2 for special purposes such as main_menu needing to refresh its keybinds after settings change.
                     return ret;
                 }

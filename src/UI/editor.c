@@ -142,11 +142,11 @@ void _editList(FlashcardSet* flashcardset, struct EditorMetadata metadata ){
         {config.keylayout.ukey, " ", " ", &editor_update},
         {'w', "w", "save", &editor_writeSet},
         {'q', "q / <esc>", "quit without save", &editor_quit},
-        {27, "?", "list keybinds", &editor_quit}
+        {27, "? / <ctrl+/>", "list keybinds", &editor_quit}
     };
 
 
-    run(&flashcardTable,editkeybinds);
+    run(&flashcardTable,editkeybinds,false);
 
     for(int i=0; i<flashcardTable.num_cols;i++){
             free(flashcardTable.table_data[i]);

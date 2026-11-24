@@ -46,7 +46,7 @@ bool get_global_settings(void){
         {10, "<enter>", "toggle", &settings_select},
         {27, "", "", &quit},
         {'q', "q / <esc>", "quit without saving", &quit},
-        {KEY_RESIZE, "?", "List Keybinds", &settings_resize}
+        {KEY_RESIZE, "? / <ctrl+/>", "List Keybinds", &settings_resize}
 
     };
 
@@ -94,7 +94,7 @@ bool get_global_settings(void){
 
      
 
-    run(&settings_table,global_settings_keybinds);
+    run(&settings_table,global_settings_keybinds,false);
 
     //cleanup
     erasewindow(tablewindow);

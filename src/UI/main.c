@@ -54,7 +54,7 @@ void mainmenu(void){
         {10, "<enter>", "select", &mainmenu_select},
         {27, "", "", &quit},
         {'q', "q / <esc>", "quit", &quit},
-        {KEY_RESIZE, "?", "List Keybinds", &mainmenu_resize}
+        {KEY_RESIZE, "? / <ctrl+/>", "List Keybinds", &mainmenu_resize}
     };
 
 
@@ -74,7 +74,7 @@ void mainmenu(void){
     //this is to allow get_settings to rebind keybinds
     int rerun = 2; 
     while(rerun == 2){
-        rerun = run(&mainmenu,mainkeybinds);
+        rerun = run(&mainmenu,mainkeybinds,false);
         if(rerun==2){
             mainkeybinds[1].keycode =config.keylayout.dkey;
             mainkeybinds[2].keycode =config.keylayout.ukey;

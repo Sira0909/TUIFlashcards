@@ -26,6 +26,7 @@ struct entries{
     char (*entries)[128]; //actual file paths
     char (*highlight);
 };
+
 struct GetListMenuMetadata {
     struct entries entryData;
     char* directory;
@@ -33,7 +34,11 @@ struct GetListMenuMetadata {
     void (*call)(char*);
     char* pickedList;
 };
+
 #define Metadata ((struct GetListMenuMetadata*)(((MENU*)menu)->metadata))
+
+
+
 
 static char* _getLists(int start_at, char* directory, void (*to_call)(char*));
 static int getLists_quit(void* menu);
@@ -44,16 +49,24 @@ static int getLists_open(void* menu);
 static int getLists_select(void* menu);
 static int getLists_move(void* menu);
 static int getLists_rename(void* menu);
-
 struct entries getEntries(char* dir);
+
+
+
+
 int get_entries_resize(void*menu){
     touchwin(stdscr); refresh();
+
     wresize(((MENU*)menu)->window, LINES-5, 34);
     ((MENU*)menu)->height=LINES-8;
     mvwin(((MENU*)menu)->window,3, (COLS-32)/2);
+
+
     wrefresh(((MENU*)menu)->window);
     return 1;
 }
+
+
 char* _getLists(int start_at, char* dir, void (*to_call)(char*)){
     struct entries entries = getEntries(dir);
     char (*files)[128] = calloc(entries.numfiles+entries.numdirs, sizeof(char[128])); // visual entries, not actual filenames
@@ -99,16 +112,18 @@ char* _getLists(int start_at, char* dir, void (*to_call)(char*)){
         {'f',"f",           "create folder", &getLists_createfolder},
         {27, " ",           " ", &getLists_quit}, //escape
         {'q',"q / <esc>",   "quit", &getLists_quit},
-        {KEY_RESIZE, "?",  "list keybinds", &get_entries_resize}
+        {KEY_RESIZE, "? / <ctrl+/>",  "list keybinds", &get_entries_resize}
     };
     
-    run(&selectmenu, selectionkeybinds);
+    run(&selectmenu, selectionkeybinds,false);
 
     free(entries.entries);
     free(entries.highlight);
 
     return metadata.pickedList;
 }
+
+
 struct entries getEntries(char* dir){
     DIR *dp;
 
@@ -127,8 +142,10 @@ struct entries getEntries(char* dir){
             exit(-1);
         }
     }
-    chdir(dir);
 
+
+
+    chdir(dir);
     while((entry = readdir(dp)) !=NULL){
         lstat(entry->d_name, &statbuf);
         if(entry->d_name[0]!='.'){
@@ -142,8 +159,12 @@ struct entries getEntries(char* dir){
     }
     closedir(dp);
 
+
+
     char (*entries)[128] = calloc(numdirs+numfiles, sizeof(char[128]));
     char (*highlight) = calloc(numdirs+numfiles, sizeof(char));
+
+
     
     if((dp = opendir(dir)) == NULL) {
         //just in case this suddenly doesnt work

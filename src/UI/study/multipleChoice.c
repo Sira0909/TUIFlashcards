@@ -275,7 +275,7 @@ void multipleChoice(FlashcardSet *flashcard_set){
         {'S', "S", "star previous", &MultipleChoice_starprevious},
         {27, " ", " ", &quit},
         {'q', "q / <esc>", " ", &quit},
-        {KEY_RESIZE, "?", "list keybinds", &MultipleChoice_resize}
+        {KEY_RESIZE, "? / <ctrl+/>", "list keybinds", &MultipleChoice_resize}
     };
     struct MultipleChoice_metadata metadata;
 
@@ -292,7 +292,7 @@ void multipleChoice(FlashcardSet *flashcard_set){
 
     MultipleChoice_resetQuestion(&metadata);
 
-    run(&metadata, multipleChoiceKeybinds);
+    run(&metadata, multipleChoiceKeybinds,false);
     free(metadata.order);
     free(metadata.sides);
     move(LINES-3, 0);

@@ -109,10 +109,10 @@ void editVectors(bool *vectorin,bool *vectorout,int vectorCount, char (*defnName
         {'c',"c", "deselect all", &vector_none},
         {KEY_RESIZE," ", " ",vector_resize},
         {'q', "q / <esc>", "quit",&quit},
-        {27, "?", "list keybinds",quit}
+        {27, "? / <ctrl+/>", "list keybinds",quit}
     };
 
-    run(&vectorTable,vectorKeybinds);
+    run(&vectorTable,vectorKeybinds,false);
     erasewindow(table_window);
     erasewindow(vector_window);
     free(items[0]);

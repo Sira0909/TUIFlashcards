@@ -57,7 +57,7 @@ int run(void* window, struct _keybind* binds){
         while((ch=getch())==ERR); 
         nodelay(stdscr, false);
 
-	if(ch == '?'){//comes before so callers can do post-operations
+	if(ch == '?'||ch==31 /* ctrl+/ */){//comes before so callers can do post-operations
 	    list_keybinds(binds);
 	}
         for(int i = 1; i<count; i++){

@@ -236,7 +236,7 @@ int makeSelection(int numOptions, char (*options)[128], char* title){
         {10, "<enter>", "select", &_select},
         {27, "", "", &quit},
         {'q', "q / <esc>", "quit/cancel", &quit},
-        {-1, "?", "List Keybinds", NULL}
+        {-1, "? / <ctrl+/>", "List Keybinds", NULL}
     };
 
 
@@ -248,7 +248,7 @@ int makeSelection(int numOptions, char (*options)[128], char* title){
     // init the menu
     init_Menu(&menu, numOptions, 34, numOptions+3, &menu_window, title, NULL, options);
 
-    int res = run(&menu,menukeybinds);
+    int res = run(&menu,menukeybinds,false);
     delwin(menu_window);
     if(res == -1){
         return -1;
