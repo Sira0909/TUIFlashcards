@@ -134,6 +134,9 @@ void deletecard(FlashcardSet* flashcard_set, int index){
 
 // frees flashcard set
 void deleteSetPointer(FlashcardSet **flashcard_set){
+    free((*flashcard_set)->defnNames);
+    free((*flashcard_set)->vectorsin);
+    free((*flashcard_set)->vectorsout);
     for(int i = 0; i<(*flashcard_set)->num_items;i++)
         free((*flashcard_set)->cards[i].definition);
     free((*flashcard_set)->cards);

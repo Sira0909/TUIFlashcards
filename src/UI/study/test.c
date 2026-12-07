@@ -1,12 +1,7 @@
 //TODO: this doesnt react to KEY_RESIZE
-//TODO: cross out selected in match
-//TODO: hide other answers when one is selected for mc
-//TODO: at least 1d of vectors
-//TODO: multiple definitions
 
 
 // structure: 
-//
 // match section: definitions given a number, match term to definition
 // unscramble: given terms in scrambled form, provide unscrambled word
 // short multiple choice
@@ -37,6 +32,7 @@ typedef struct _testMetadata{
     bool wasJustBacktick;
     bool wasJustTilde;
     FlashcardSet *flashcard_set;
+    int vect;
     int perSect;
     int perPage;
     int numCards;
@@ -98,10 +94,10 @@ void create_match(testMetadata * metadata){
     strcpy(metadata->headers[metadata->pages],"Match term to definition");
     (metadata->pages)++;
 
-    for(int page = 0; page <= metadata->pages; page++){
+    for(int page = 0; page < metadata->pages; page++){
         int answers[metadata->perPage];
         int numchoices = metadata->perPage;
-        if( page == metadata->pages){
+        if( page == metadata->pages-1){
             // account for final page being shorter
             numchoices = ((metadata->perSect-1)%metadata->perPage)+1;
         }
@@ -122,7 +118,7 @@ void create_match(testMetadata * metadata){
             char ans[2] = {(char)('a'+answers[i]), 0};
             set_field_buffer(metadata->rfield[page*metadata->perPage+i], 1, ans);
             //TODO: add defns
-            set_field_buffer(metadata->cfield[page*metadata->perPage+i], 0, metadata->flashcard_set->cards[metadata->order[page*metadata->perPage+answers[i]]].definition[0]);
+            set_field_buffer(metadata->cfield[page*metadata->perPage+i], 0, metadata->flashcard_set->cards[metadata->order[page*metadata->perPage+answers[i]]].definition[Metadata->vect]);
             set_field_buffer(metadata->qfield[page*metadata->perPage+i], 0, metadata->flashcard_set->cards[metadata->order[page*metadata->perPage+i]].term);
             set_field_buffer(metadata->nfield[page*metadata->perPage+i], 0, metadata->num);
             metadata->num[0]=metadata->num[0]+1;
@@ -131,6 +127,7 @@ void create_match(testMetadata * metadata){
 
 }
 void create_scramble(testMetadata *metadata){
+    metadata->num[0]='a';
     for(int i = 0; i < metadata->perSect; i++){
         char* answerstr = metadata->flashcard_set->cards[metadata->order[metadata->perSect+i]].term;
         char questionstr[MAX_FLASHCARD_SET_ITEM_SIZE];
@@ -163,13 +160,13 @@ void create_scramble(testMetadata *metadata){
     }
 }
 void create_MC(testMetadata *metadata){
+    metadata->num[0]='a';
     for(int i = 0; i < metadata->perSect; i++){
-        char* term = metadata->flashcard_set->cards[metadata->order[metadata->perSect*2+i]].term;
-        metadata->nfield[2*metadata->perSect+i] = new_field(1, 3, spacing*(i%metadata->perPage), 0, 2, 1);
+        char* term = metadata->flashcard_set->cards[metadata->order[metadata->perSect*2+i]].term; metadata->nfield[2*metadata->perSect+i] = new_field(1, 3, spacing*(i%metadata->perPage), 0, 2, 1);
         metadata->rfield[2*metadata->perSect+i] = new_field(1, 1, spacing*(i%metadata->perPage), 1, 0, 1);
         metadata->qfield[2*metadata->perSect+i] = new_field(1, 15, spacing*(i%metadata->perPage), 0, MAX_FLASHCARD_SET_ITEM_SIZE/15, 0);
 #define size 20
-        metadata->cfield[2*metadata->perSect+i] = new_field(4, size, spacing*(i%metadata->perPage), 0, 0, 0);
+        metadata->cfield[2*metadata->perSect+i] = new_field(4, size, spacing*(i%metadata->perPage), 0, 0, 1);
         set_field_back(metadata->rfield[2*metadata->perSect+i], COLOR_PAIR(3) | A_UNDERLINE);
         set_field_back(metadata->qfield[2*metadata->perSect+i], COLOR_PAIR(2) | A_BOLD);
         set_field_back(metadata->nfield[2*metadata->perSect+i], COLOR_PAIR(2) | A_BOLD);
@@ -201,7 +198,7 @@ void create_MC(testMetadata *metadata){
             offset++;
             int graphenes=0;
             for(int k=0; k-graphenes<size-3;k++){
-                char* str =metadata->flashcard_set->cards[op[j]].definition[0];
+                char* str =metadata->flashcard_set->cards[op[j]].definition[metadata->vect];
                 if(str[k]==0){
                     offset+=size-3+graphenes-k;
                     break;
@@ -215,6 +212,7 @@ void create_MC(testMetadata *metadata){
         buffer[size*4-1]='\0';
 
         set_field_buffer(metadata->cfield[2*metadata->perSect+i], 0, buffer);
+        set_field_buffer(metadata->cfield[2*metadata->perSect+i], 1, buffer);
 
         field_buffer(metadata->rfield[2*metadata->perSect+i], 1)[0]='0'+correctans;
         metadata->num[0]=(metadata->num[0]=='z')?'a':metadata->num[0]+1;
@@ -229,9 +227,10 @@ void create_MC(testMetadata *metadata){
     }
 }
 void create_type(testMetadata *metadata){
+    metadata->num[0]='a';
     for(int i = 0; i < metadata->perSect; i++){
         char* questionstr = metadata->flashcard_set->cards[metadata->order[3*metadata->perSect+i]].term;
-        char* answerstr = metadata->flashcard_set->cards[metadata->order[3*metadata->perSect+i]].definition[0];
+        char* answerstr = metadata->flashcard_set->cards[metadata->order[3*metadata->perSect+i]].definition[metadata->vect];
 
         metadata->rfield[3*metadata->perSect+i] = new_field(1, 20, spacing*(i%metadata->perPage), 1, 1+stringlen(answerstr)/20, 1);
         metadata->qfield[3*metadata->perSect+i] = new_field(4, 20, spacing*(i%metadata->perPage), 1, stringlen(questionstr)/20, 1);
@@ -307,6 +306,8 @@ void test(FlashcardSet *flashcard_set){
         return;
     }
 
+    int vect = editSingleVector(flashcard_set->num_columns-1, flashcard_set->defnNames);
+
     WINDOW* mainquiz = create_newwin( LINES-2, 52, 1, (COLS-50)/2);
     wbkgd(mainquiz, COLOR_PAIR(2));
     box(mainquiz, 0, 0);
@@ -330,7 +331,7 @@ void test(FlashcardSet *flashcard_set){
     bool wasJustBacktick = false;
     bool wasJustTilde = false;
     bool submitted = 0;
-    testMetadata metadata = {wasJustBacktick, wasJustTilde, flashcard_set, perSect, perPage, numCards, 0, headers, nfield, rfield, qfield, cfield, num, order, NULL, NULL, NULL, NULL, mainquiz, numberwin, qstionwin, formwin, choicewin, submitted};
+    testMetadata metadata = {wasJustBacktick, wasJustTilde, flashcard_set, vect, perSect, perPage, numCards, 0, headers, nfield, rfield, qfield, cfield, num, order, NULL, NULL, NULL, NULL, mainquiz, numberwin, qstionwin, formwin, choicewin, submitted};
 
 
     keypad(mainquiz, TRUE);
@@ -398,44 +399,32 @@ int test_render(void* metadata){
     return 1;
 }
 int test_submitted_select(void*metadata){
+    if(field_index(current_field(Metadata->response))/Metadata->perSect==2){
+        FIELD*tmp = current_field(Metadata->choices);
+
+        int currentIndex = field_index(current_field(Metadata->response));
+        char current = field_buffer(current_field(Metadata->response), 0)[0];
+        if(current != ' '){
+            unfocus_current_field(Metadata->choices);
+            set_field_buffer(form_fields(Metadata->choices)[currentIndex], 0, field_buffer(form_fields(Metadata->choices)[currentIndex], 1));
+            set_current_field(Metadata->choices, tmp);
+        }
+    }
+    if(strcmp(trim_whitespaces(field_buffer(current_field(Metadata->response), 1)), trim_whitespaces(field_buffer(current_field(Metadata->response), 0)))){
+        set_field_fore(current_field(Metadata->response), A_ITALIC);
+    }
     set_field_buffer(current_field(Metadata->response),0,field_buffer(current_field(Metadata->response), 1));
-    set_field_fore(current_field(Metadata->response), A_ITALIC);
     return 1;
 }
 int test_down(void* metadata){
     /* Go to next field */
     form_driver(Metadata->response, REQ_NEXT_FIELD);
     // /* Go to the end of the present buffer */
-    if(field_index(current_field(Metadata->response))%Metadata->perSect==0){
-        if(form_page(Metadata->numbers)+1>=Metadata->pages){
+    if((field_index(current_field(Metadata->response))%Metadata->perSect)%Metadata->perPage==0){ //new page
+        if(form_page(Metadata->numbers)+1>=Metadata->pages){//end
             curs_set(0);
             if(Metadata->submitted&&getConfirmation("Return to menu?", NULL, NULL)){
-                unpost_form(Metadata->question);
-                unpost_form(Metadata->response);
-                unpost_form(Metadata->choices);
-                unpost_form(Metadata->numbers);
-                free_form(Metadata->question);
-                free_form(Metadata->response);
-                free_form(Metadata->choices);
-                free_form(Metadata->numbers);
-                for(int i = 0; i < Metadata->perSect*2; i++){
-                    if(Metadata->rfield[i]!=NULL){
-                        free_field(Metadata->rfield[i]);
-                        free_field(Metadata->qfield[i]);
-                        free_field(Metadata->cfield[i]);
-                        free_field(Metadata->nfield[i]);
-                    }
-                }
-                erasewindow(Metadata->formwin);
-                erasewindow(Metadata->choicewin);
-                erasewindow(Metadata->qstionwin);
-                erasewindow(Metadata->numberwin);
-                erasewindow(Metadata->mainquiz);
-                curs_set(0);
-                refresh();
-
-                return -1;
-
+                return test_leave(metadata);
             }
             else if(!Metadata->submitted&&getConfirmation("Submit test?", NULL, NULL)){
                 Metadata->submitted = 1;
@@ -454,20 +443,20 @@ int test_down(void* metadata){
                 sprintf(scoreMsg, "You scored a %d/%d. Press enter to reveal correct answers.", score, 4*Metadata->perSect); 
                 showmsg(scoreMsg);
                 curs_set(1);
-                form_driver(Metadata->numbers, REQ_NEXT_PAGE);
-                form_driver(Metadata->question, REQ_NEXT_PAGE);
-                form_driver(Metadata->response, REQ_NEXT_PAGE);
-                form_driver(Metadata->choices, REQ_NEXT_PAGE);
-                if (!(field_opts(current_field(Metadata->choices))&O_VISIBLE)){
-                    form_driver(Metadata->response, REQ_PREV_PAGE);
-                    form_driver(Metadata->response, REQ_NEXT_PAGE);
-                }
                 {
-                    int i = form_page(Metadata->numbers);
-                    box(Metadata->mainquiz,0,0);
-                    printHeader(Metadata->mainquiz, Metadata->headers[i]);
-
+                    form_driver(Metadata->numbers, REQ_NEXT_PAGE);
+                    form_driver(Metadata->question, REQ_NEXT_PAGE);
+                    form_driver(Metadata->response, REQ_NEXT_PAGE);
+                    form_driver(Metadata->choices, REQ_NEXT_PAGE);
                 }
+                {   //if choices is not visible on this page, put response on top. this is for typed responses.
+                    if (!(field_opts(current_field(Metadata->choices))&O_VISIBLE)){form_driver(Metadata->response, REQ_PREV_PAGE);form_driver(Metadata->response, REQ_NEXT_PAGE);}
+                }
+
+                int i = form_page(Metadata->numbers);
+                box(Metadata->mainquiz,0,0);
+                printHeader(Metadata->mainquiz, Metadata->headers[i]);
+
                 wmove(Metadata->mainquiz, 1,27);
                 return 2;
             }
@@ -489,10 +478,15 @@ int test_down(void* metadata){
         }
         wmove(Metadata->mainquiz, 1,27);
     }
+    Metadata->wasJustBacktick = false;
+    Metadata->wasJustTilde = false;
     return 1;
 }
 int test_up(void* metadata){
-    if(field_index(current_field(Metadata->response))!=0 && field_index(current_field(Metadata->response))%Metadata->perSect==0){
+    if( (field_index(current_field(Metadata->response))%Metadata->perSect)%Metadata->perPage==0){
+        if(field_index(current_field(Metadata->response))==0){
+            return 1;
+        }
         form_driver(Metadata->numbers, REQ_PREV_PAGE);
         form_driver(Metadata->question, REQ_PREV_PAGE);
         form_driver(Metadata->response, REQ_PREV_PAGE);
@@ -511,18 +505,61 @@ int test_up(void* metadata){
     }
     /* Go to previous field */
     form_driver(Metadata->response, REQ_PREV_FIELD);
+    Metadata->wasJustBacktick = false;
+    Metadata->wasJustTilde = false;
     return 1;
 }
 int test_right(void* metadata){
     form_driver(Metadata->response,REQ_NEXT_CHAR);
+    Metadata->wasJustBacktick = false;
+    Metadata->wasJustTilde = false;
     return 1;
 }
 int test_left(void* metadata){
     form_driver(Metadata->response,REQ_PREV_CHAR);
+    Metadata->wasJustBacktick = false;
+    Metadata->wasJustTilde = false;
     return 1;
 }
 int test_delete(void* metadata){
-    form_driver(Metadata->response, (field_opts(current_field(Metadata->response))&O_AUTOSKIP)?REQ_DEL_CHAR:REQ_DEL_PREV);
+    if((field_opts(current_field(Metadata->response))&O_AUTOSKIP)){ // if a multiple choice / match question
+        if(field_index(current_field(Metadata->response))/Metadata->perSect==0){ //ensure limited to letters
+            FIELD*tmp = current_field(Metadata->question);
+            int currentIndex = field_index(current_field(Metadata->response));
+            char current = field_buffer(current_field(Metadata->response), 0)[0];
+            int offset = currentIndex%Metadata->perPage; //since this is the first section, we dont need to worry about sections
+            if(current != ' '){
+                unfocus_current_field(Metadata->question);
+                set_field_fore(Metadata->qfield[currentIndex-offset+(current-'a')],COLOR_PAIR(2));
+                set_current_field(Metadata->question, tmp);
+                form_driver(Metadata->response, REQ_DEL_CHAR);
+            }
+            else{
+                form_driver(Metadata->response, REQ_PREV_FIELD);
+            }
+        }
+        else if(field_index(current_field(Metadata->response))/Metadata->perSect==2){
+            FIELD*tmp = current_field(Metadata->choices);
+
+            int currentIndex = field_index(current_field(Metadata->response));
+            char current = field_buffer(current_field(Metadata->response), 0)[0];
+            if(current != ' '){
+                unfocus_current_field(Metadata->choices);
+                set_field_buffer(form_fields(Metadata->choices)[currentIndex], 0, field_buffer(form_fields(Metadata->choices)[currentIndex], 1));
+                set_current_field(Metadata->choices, tmp);
+                form_driver(Metadata->response, REQ_CLR_FIELD);
+            }
+            else{
+                form_driver(Metadata->response, REQ_PREV_FIELD);
+            }
+
+            //restore focus
+        }
+        return 1;
+    }
+    form_driver(Metadata->response, REQ_DEL_PREV);
+    Metadata->wasJustBacktick = false;
+    Metadata->wasJustTilde = false;
     return 1;
 }
 int test_leave(void* metadata){
@@ -554,12 +591,12 @@ int test_leave(void* metadata){
 }
 int test_accent(void* metadata){
     /* for accents*/
-    if(config.autoaccent>0){
+    if(config.autoaccent>0&&!(field_opts(current_field(Metadata->response))&O_AUTOSKIP)){
         Metadata->wasJustTilde=false; 
         /* double backtick should cancel accent*/
         if(!Metadata->wasJustBacktick){
             Metadata->wasJustBacktick= true;
-            form_driver(Metadata->response, '~');
+            form_driver(Metadata->response, '`');
         }
         else{
             Metadata->wasJustBacktick= false;
@@ -571,7 +608,7 @@ int test_accent(void* metadata){
     }
 }
 int test_tilde(void* metadata){
-    if(config.autoaccent>0){
+    if(config.autoaccent>0&&!(field_opts(current_field(Metadata->response))&O_AUTOSKIP)){
         Metadata->wasJustBacktick=false;
         /* double tilde should cancel it*/
         if(!Metadata->wasJustTilde){
@@ -584,15 +621,86 @@ int test_tilde(void* metadata){
         return 1;
     }
     else{
-        return test_default(&(defaultKeybindParameters){'`',metadata});
+        return test_default(&(defaultKeybindParameters){'~',metadata});
     }
 }
 int test_default(void* defaultparams){
     void* metadata=((defaultKeybindParameters*)defaultparams)->state;
-    int ch = ((defaultKeybindParameters*)defaultparams)->ch;
-    if((field_opts(current_field(Metadata->response))&O_AUTOSKIP)){
-        if('a'<=ch&&ch<='z'){
+    int ch = ((defaultKeybindParameters*)defaultparams)->ch|0b100000; //lowercase`
+                                                                      
+    if((field_opts(current_field(Metadata->response))&O_AUTOSKIP)){ // if a multiple choice / match question
+        if(field_index(current_field(Metadata->response))/Metadata->perSect==0 &&'a'<=ch&&ch<'a'+Metadata->perPage){ //ensure limited to letters
+            int currentIndex = field_index(current_field(Metadata->response));
+            char current = field_buffer(current_field(Metadata->response), 0)[0];
+            int offset = currentIndex%Metadata->perPage; //since this is the first section, we dont need to worry about sections
+            if(field_fore(Metadata->qfield[currentIndex-offset+(ch-'a')])&A_DIM){//already taken
+                return 1;
+            }
+            //we need to unfocus so it updates
+            FIELD*tmp = current_field(Metadata->question);
+            unfocus_current_field(Metadata->question);
+
+            if(current != ' '){
+                set_field_fore(Metadata->qfield[currentIndex-offset+(current-'a')],COLOR_PAIR(2));
+            }
+            set_field_fore(Metadata->qfield[currentIndex-offset+(ch-'a')],COLOR_PAIR(2)|A_DIM|A_ITALIC);
+
+            //restore focus
+            set_current_field(Metadata->question, tmp);
             form_driver(Metadata->response, ch);
+            if((currentIndex+1)%Metadata->perPage==0){
+                form_driver(Metadata->numbers, REQ_NEXT_PAGE);
+                form_driver(Metadata->question, REQ_NEXT_PAGE);
+                form_driver(Metadata->response, REQ_NEXT_PAGE);
+                form_driver(Metadata->choices, REQ_NEXT_PAGE);
+                if (!(field_opts(current_field(Metadata->choices))&O_VISIBLE)){
+                    form_driver(Metadata->response, REQ_PREV_PAGE);
+                    form_driver(Metadata->response, REQ_NEXT_PAGE);
+                }
+                {
+                    int i = form_page(Metadata->numbers);
+                    box(Metadata->mainquiz,0,0);
+                    printHeader(Metadata->mainquiz, Metadata->headers[i]);
+
+                }
+                wmove(Metadata->mainquiz, 1,27);
+            }
+        }
+        else if(field_index(current_field(Metadata->response))/Metadata->perSect==2 &&'a'<=ch&&ch<='d'){
+            //we need to unfocus so it updates
+            FIELD*tmp = current_field(Metadata->choices);
+            unfocus_current_field(Metadata->choices);
+
+
+            int currentIndex = field_index(current_field(Metadata->response));
+            char buffer[size*2*4+1];
+            strncpy(buffer, field_buffer(form_fields(Metadata->choices)[currentIndex], 1),size*8+1);
+
+            char* new = ((char*)buffer) + graphemeIndex(buffer, size*(ch-'a'));
+            int nextind=graphemeIndex(new,size);
+            if(nextind!=-1) new[graphemeIndex(new, size)]=0;
+            set_field_buffer(form_fields(Metadata->choices)[currentIndex], 0, new);
+
+            //restore focus
+            set_current_field(Metadata->choices, tmp);
+            form_driver(Metadata->response, ch);
+            if((currentIndex+1)%Metadata->perPage==0){
+                form_driver(Metadata->numbers, REQ_NEXT_PAGE);
+                form_driver(Metadata->question, REQ_NEXT_PAGE);
+                form_driver(Metadata->response, REQ_NEXT_PAGE);
+                form_driver(Metadata->choices, REQ_NEXT_PAGE);
+                if (!(field_opts(current_field(Metadata->choices))&O_VISIBLE)){
+                    form_driver(Metadata->response, REQ_PREV_PAGE);
+                    form_driver(Metadata->response, REQ_NEXT_PAGE);
+                }
+                {
+                    int i = form_page(Metadata->numbers);
+                    box(Metadata->mainquiz,0,0);
+                    printHeader(Metadata->mainquiz, Metadata->headers[i]);
+
+                }
+                wmove(Metadata->mainquiz, 1,27);
+            }
         }
         return 1;
     }

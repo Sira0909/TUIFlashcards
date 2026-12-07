@@ -57,6 +57,18 @@ unsigned int stringlen(const char* string){
     }
     return i-j;
 }
+unsigned int graphemeIndex(const char* string, int index){
+    int i=0;
+    int j=0;
+    while(string[i]!=0&& (i-j)<index){
+        if(string[i]==195-256){
+            j++;
+        }
+        i++;
+    }
+    if(string[i]==0) return -1;
+    return i;
+}
 
 void shufflePreserveGraphemes(char* string){
     wchar_t splitgraphemes[strlen(string)];

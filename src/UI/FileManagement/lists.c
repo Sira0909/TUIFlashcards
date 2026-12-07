@@ -119,6 +119,7 @@ char* _getLists(int start_at, char* dir, void (*to_call)(char*)){
 
     free(entries.entries);
     free(entries.highlight);
+    free(files);
 
     return metadata.pickedList;
 }

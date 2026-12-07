@@ -83,7 +83,7 @@ void editVectors(bool *vectorin,bool *vectorout,int vectorCount, char (*defnName
 
 
     int width = 43; //1+21*2
-    int height = min(vectorCount+4, LINES-4);
+    int height = min(vectorCount+1, LINES-4);
     WINDOW *vector_window, *table_window;
     vector_window = create_newwin(height+2, width+2, (LINES - height)/2, (COLS - width)/2);
     table_window = derwin(vector_window,height, width, 1, 1);
