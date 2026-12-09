@@ -72,13 +72,13 @@ int editSingleVector(int vectorCount, char (*defnNames)[128]){
     wrefresh(vector_window);
 
      
-    bind_keys(vectorKeybinds, render_single_vector, 12)
+    bind_keys(vectorKeybinds, render_single_vector, 8)
         {config.keylayout.dkey,config.keylayout.str_dkey,"down", &table_down},
         {config.keylayout.ukey,config.keylayout.str_ukey,"up",   &table_up},
         {-1, " ", " ",NULL},
-        {10, "<enter>", "toggle", &single_vector_select},
+        {10, "<enter>", "select", &single_vector_select},
         {KEY_RESIZE," ", " ",single_vector_resize},
-        {'q', "q / <esc>", "quit",&quit},
+        {'q', "q / <esc>", "start quiz",&quit},
         {27, "? / <ctrl+/>", "list keybinds",quit}
     };
 

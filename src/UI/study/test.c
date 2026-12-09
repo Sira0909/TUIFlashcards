@@ -427,6 +427,7 @@ int test_down(void* metadata){
                 return test_leave(metadata);
             }
             else if(!Metadata->submitted&&getConfirmation("Submit test?", NULL, NULL)){
+                test_render(metadata);
                 Metadata->submitted = 1;
                 int score = 0;
                 for(int i = 0 ; i < 4*Metadata->perSect;i++){

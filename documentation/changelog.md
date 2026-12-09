@@ -5,6 +5,7 @@
 - Definition names! <br />
 - At long last, test mode has been added! <br />
 - Vectors save after Multiple Choice and Type <br />
+    -Vectors for Test are one-directional, so they are disconnected from the MC and Type vectors<br />
 ## Version 0.2.2: <br />
 - running `$ make bootstrapConfig` will create a config directory and place an example list inside <br />
 - get_lists can show no lists without prompting user to add a list <br />
