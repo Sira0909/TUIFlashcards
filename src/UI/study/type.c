@@ -1,5 +1,11 @@
+//TODO: make this use run()
+#include "UI.h"
 #include <string.h>
 #include <study.h>
+#include <animation.h>
+#ifndef _WIN32
+#include <poll.h>
+#endif
 
 
 #define _XOPEN_SOURCE 600
@@ -16,28 +22,23 @@
 void type(FlashcardSet *flashcard_set){
     bool starred_only = 0;
     bool shuffle = 0;
-    bool (vectorsin)[flashcard_set->num_columns-1];// ___->term
-    bool (vectorsout)[flashcard_set->num_columns-1];// term->____
     int question_count=flashcard_set->num_items;
-    for(int i = 0 ; i < flashcard_set->num_columns-1; i++){
-        vectorsin[i]=true;
-        vectorsout[i]=true;
-    }
-    if (!get_settings(flashcard_set, &starred_only, &shuffle,&question_count, vectorsin, vectorsout)){
+    if (!get_settings(flashcard_set, &starred_only, &shuffle,&question_count, flashcard_set->vectorsin, flashcard_set->vectorsout, flashcard_set->defnNames)){
         return;
     }
     bool validvectors = false;
     for(int i = 0 ; i < flashcard_set->num_columns-1; i++){
-        if(vectorsin[i] || vectorsout[i]){
+        if(flashcard_set->vectorsin[i] || flashcard_set->vectorsout[i]){
             validvectors = true;
             break;
         }
     }
     if (!validvectors){
+        showmsg("No study vectors were selected. Please select at least one.");
         return;
     }
     int order[flashcard_set->num_items];
-    int maxlength =25;
+    unsigned int maxlength =25;
     //int mistakeorder[flashcard_set->num_items];
     int mistakeindex = 0;
 
@@ -55,15 +56,16 @@ void type(FlashcardSet *flashcard_set){
         do{
         sides[i]= rand()%(flashcard_set->num_columns-1)+1;//plus 1 eliminates 0
         sides[i]*=(rand()%2==0)?1:-1;
-        } while ((sides[i]>0&&vectorsin[sides[i]-1]==false)||(sides[i]<0&&vectorsout[-sides[i]-1]==false));
+        } while ((sides[i]>0&&flashcard_set->vectorsin[sides[i]-1]==false)||(sides[i]<0&&flashcard_set->vectorsout[-sides[i]-1]==false));
     }
     for(int i = 0; i<question_count;i++){
-        if (strlen(flashcard_set->cards[order[i]].term)>maxlength){
-            maxlength = strlen(flashcard_set->cards[order[i]].term);
+        if (stringlen(flashcard_set->cards[order[i]].term)>maxlength){
+            maxlength = stringlen(flashcard_set->cards[order[i]].term);
         }
-        //TODO: add other defns
-        if (strlen(flashcard_set->cards[order[i]].definition[0])>maxlength){
-            maxlength = strlen(flashcard_set->cards[order[i]].definition[0]);
+        for(int j = 0; j < flashcard_set->num_columns-1;j++){
+            if (stringlen(flashcard_set->cards[order[i]].definition[j])>maxlength){
+                maxlength = stringlen(flashcard_set->cards[order[i]].definition[j]);
+            }
         }
     }
 
@@ -108,10 +110,7 @@ void type(FlashcardSet *flashcard_set){
     wattron(text, A_BOLD); 
     mvwprintw(text, 0, 1, "%s", (sides[0]>0)?currentFlashcard.definition[abs(sides[0])-1]: currentFlashcard.term);
     wattron(text,A_UNDERLINE);
-    mvwprintw(text, 9, 1,  "%s", (sides[currentcard]>0)?"term" : "definition");
-    if(sides[currentcard]<0){
-        wprintw(text, " %c",'0'+abs(sides[currentcard]));
-    }
+    mvwprintw(text, 9, 1,  "%s", (sides[currentcard]>0)?"term" : flashcard_set->defnNames[abs(sides[currentcard])-1]);
     wattroff(text,A_UNDERLINE);
     wrefresh(form_win);
 
@@ -123,7 +122,50 @@ void type(FlashcardSet *flashcard_set){
 
     bool wasJustBacktick = false;
     bool wasJustTilde = false;
-    while((ch = getch())){
+    int l = LINES;
+    int c = COLS;
+#ifndef _WIN32
+    struct pollfd pfds[1];
+    pfds[0].fd = 0;
+    pfds[0].events = POLLIN;
+#endif
+    while(1){
+#ifdef _WIN32
+        
+        nodelay(stdscr, true);
+
+#endif
+        do{
+            updateAnimation(config);
+            touchwin(form_win);
+            touchwin(form_sub);
+            wnoutrefresh(form_win);
+            doupdate();
+            if(is_term_resized(l, c)){
+                l=LINES;
+                c=COLS;
+                resize_animation();
+                ungetch(KEY_RESIZE);
+                break;
+            }
+            if(starWin!=NULL){
+                touchwin(starWin);
+                wrefresh(starWin);
+            }
+            if(resultWin!=NULL){
+                touchwin(resultWin);
+                wrefresh(resultWin);
+            }
+#ifndef _WIN32
+            poll(pfds,1, animation_delay_ms);
+        }
+        while(!(pfds[0].revents&POLLIN));
+        ch=getch();
+#else
+        }
+        while((ch=getch())==ERR); 
+        nodelay(stdscr, false);
+#endif
         touchwin(form_win);
         if(starWin!=NULL){
             erasewindow(starWin);
@@ -201,10 +243,7 @@ void type(FlashcardSet *flashcard_set){
                         wbkgd(text, COLOR_PAIR(2));
                         mvwprintw(text, 0, 1, "%s", (sides[currentcard]>0)?currentFlashcard.definition[abs(sides[currentcard])-1]: currentFlashcard.term);
                         wattron(text,A_UNDERLINE);
-                        mvwprintw(text, 9, 1,  "%s", (sides[currentcard]>0)?"term" : "definition");
-                        if(sides[currentcard]<0){
-                            wprintw(text, " %c",'0'+abs(sides[currentcard]));
-                        }
+                        mvwprintw(text, 9, 1,  "%s", (sides[currentcard]>0)?"term" : flashcard_set->defnNames[abs(sides[currentcard])-1]);
                         wattroff(text,A_UNDERLINE);
                         wrefresh(form_win);
                         break;
@@ -213,7 +252,7 @@ void type(FlashcardSet *flashcard_set){
                     else {
                         sides[mistakeindex]=sides[currentcard];
                         order[mistakeindex++]=order[currentcard];
-                        resultWin = create_newwin(1, 16+strlen(correctanswer), LINES-3, (COLS-16-strlen(correctanswer))/2);
+                        resultWin = create_newwin(1, 16+stringlen(correctanswer), LINES-3, (COLS-16-stringlen(correctanswer))/2);
                         wbkgd(resultWin, COLOR_PAIR(3));
                         mvwprintw(resultWin, 0, 0, "Correct answer: %s", correctanswer);
                         wrefresh(resultWin);
@@ -336,10 +375,7 @@ void type(FlashcardSet *flashcard_set){
                 wbkgd(text, COLOR_PAIR(2));
                 mvwprintw(text, 0, 1, "%s", (sides[currentcard]>0)?currentFlashcard.definition[abs(sides[currentcard])-1]: currentFlashcard.term);
                 wattron(text,A_UNDERLINE);
-                mvwprintw(text, 9, 1,  "%s", (sides[currentcard]>0)?"term" : "definition");
-                if(sides[currentcard]<0){
-                    wprintw(text, " %c",'0'+abs(sides[currentcard]));
-                }
+                mvwprintw(text, 9, 1,  "%s", (sides[currentcard]>0)?"term" : flashcard_set->defnNames[abs(sides[currentcard])-1]);
                 wattroff(text,A_UNDERLINE);
                 wrefresh(form_win);
                 break;
@@ -408,6 +444,13 @@ void type(FlashcardSet *flashcard_set){
                     }
                     break;
                 }
+            case KEY_RESIZE:
+                touchwin(stdscr);refresh();
+                mvwin(form_win,(LINES - 11)/2,(COLS - cols-2)/2);
+                mvwin(form_sub,(LINES - 11)/2+11,(COLS - cols-2)/2+2);
+                mvwin(text,(LINES - 11)/2+1,(COLS - cols-2)/2+1);
+                wrefresh(form_win);
+                break;
             default:
                 if(config.autoaccent>0){
                     if(wasJustBacktick){

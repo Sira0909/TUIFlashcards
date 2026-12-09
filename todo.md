@@ -1,9 +1,14 @@
-stuff for version 0.3
+stuff for version 0.3 <br />
+- test for bugs <br />
 
-- add more configuration: keybinds, colors, etc
-- add names for different definitions
-- clean things up
-- put lists into files
-- spaced repetition stuff
-- test mode, as outlined in src/UI/study/test.c
-    - figure out why the forms keep bugging
+
+stuff for version 0.3.1 <br />
+- test for bugs <br />
+
+stuff for version 0.4 <br />
+- spaced repetition stuff <br />
+- figure out a 5th mode <br />
+
+
+stuff for eventually <br />
+- add more configuration: keybinds, colors, etc <br />

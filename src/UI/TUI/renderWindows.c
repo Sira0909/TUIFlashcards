@@ -1,3 +1,4 @@
+#include <curses.h>
 #include <ncurses.h>
 #include <windows/menu.h>
 #include <windows/table.h>
@@ -5,7 +6,8 @@
 #include <string.h>
 #include <stdlib.h>
 // draws menu
-void render_Menu(MENU *p_menu, char* highlighted){
+int render_Menu(void *menu){
+    MENU *p_menu = (MENU*) menu;
     // the center of available table space
     int ideal = (p_menu->height) / 2;
     int center;
@@ -20,7 +22,7 @@ void render_Menu(MENU *p_menu, char* highlighted){
     else center = p_menu->selected;
 
     for(int i = center - ideal; (i < center - ideal + p_menu->height) && (i < p_menu->numOptions); i++){
-        int size = strlen(p_menu->menuitems[i]); 
+        int size = stringlen(p_menu->menuitems[i]); 
 
         // too long 
         if(size > p_menu->width){
@@ -50,7 +52,7 @@ void render_Menu(MENU *p_menu, char* highlighted){
         else
             wchgat(p_menu->window, -1,A_NORMAL, 2, NULL);
         // starred items are yellow
-        if(highlighted != NULL && highlighted[i] == '*') {
+        if(p_menu->highlighted != NULL && p_menu->highlighted[i]&0x1) {
             // starred selected is yellow on red and bold
             if (p_menu->selected ==i)
                     wchgat(p_menu->window, -1,A_BOLD, 5, NULL);
@@ -60,16 +62,27 @@ void render_Menu(MENU *p_menu, char* highlighted){
                 wchgat(p_menu->window, -1 ,A_NORMAL, 4, NULL);
             
         }
+        if(p_menu->highlighted != NULL && p_menu->highlighted[i]&0x2) {
+            // selected 
+            if (p_menu->selected ==i)
+                    wchgat(p_menu->window, -1,A_BOLD, 12, NULL);
+                
+            // nonselected 
+            else
+                wchgat(p_menu->window, -1 ,A_NORMAL, 11, NULL);
+            
+        }
 
     }
     box(p_menu->window, 0, 0);
     wmove(p_menu->window, 0, 1); waddch(p_menu->window, ACS_RTEE);wprintw(p_menu->window, "%s", p_menu->title); waddch(p_menu->window, ACS_LTEE);
-    wrefresh(p_menu->window);
-    
+    wnoutrefresh(p_menu->window);
+    return 1;
 }
 
 //draws the table
-void render_Table(TABLE *p_table, char (*starred)){
+int render_Table(void *window){ 
+    TABLE* p_table = (TABLE*) window;
     //erases window, resets background
     werase(p_table->window);
     wbkgd(p_table->window, COLOR_PAIR(2));
@@ -89,7 +102,7 @@ void render_Table(TABLE *p_table, char (*starred)){
     else center = p_table->selected_row;
 
     // max length of a column
-    int max_length = (p_table->width - (p_table->num_cols-1))/p_table->num_cols;
+    unsigned int max_length = (p_table->width - (p_table->num_cols-1))/p_table->num_cols;
 
 
 
@@ -98,6 +111,7 @@ void render_Table(TABLE *p_table, char (*starred)){
         for (int col = p_table->num_cols-1; col >= 0; col --){
 
 
+            
             // selected item is red
             if (p_table->selected_row ==center - ideal + i && p_table->selected_col == col) {
                 
@@ -111,7 +125,7 @@ void render_Table(TABLE *p_table, char (*starred)){
             }
 
             // if non-selected item is longer than length, trim it to length
-            else if(strlen(p_table->table_data[col][center - ideal +i]) > max_length){
+            else if(stringlen(p_table->table_data[col][center - ideal +i]) > max_length){
                 char *item = calloc(p_table->width, sizeof(char));
                 strncpy(item, p_table->table_data[col][center - ideal +i], max_length-3);
                 strcat(item, "...");
@@ -142,7 +156,7 @@ void render_Table(TABLE *p_table, char (*starred)){
             wmove(p_table->window, i+1, col*(1+max_length));
             
             // starred items are yellow
-            if(starred != NULL && starred[center - ideal +i] == '*') {
+            if(p_table->highlighted!= NULL && p_table->highlighted[center - ideal +i]&1) {
                 // starred selected is yellow on red and bold
                 if (p_table->selected_row ==center - ideal +i && p_table->selected_col == col)
                         wchgat(p_table->window, max_length,A_BOLD, 5, NULL);
@@ -155,6 +169,19 @@ void render_Table(TABLE *p_table, char (*starred)){
                 else
                     wchgat(p_table->window, max_length,A_NORMAL, 4, NULL);
                 
+            }
+            if(p_table->highlighted!= NULL && p_table->highlighted[center - ideal +i]&2) {
+                // selected 
+                if (p_table->selected_row ==center - ideal +i && p_table->selected_col == col)
+                        wchgat(p_table->window, max_length,A_BOLD, 12, NULL);
+                
+                //  selected row
+                else if(p_table->selected_row ==center - ideal +i)
+                        wchgat(p_table->window, max_length,A_BOLD, 11, NULL);
+                    
+                // not selected 
+                else
+                    wchgat(p_table->window, max_length,A_NORMAL, 11, NULL);
             }
 
             mvwaddch(p_table->window, i+1, col*(1+max_length)-1, ACS_VLINE);
@@ -179,6 +206,7 @@ void render_Table(TABLE *p_table, char (*starred)){
     
 
 
-    wrefresh(p_table->window);
+    wnoutrefresh(p_table->window);
     
+    return 1;
 }

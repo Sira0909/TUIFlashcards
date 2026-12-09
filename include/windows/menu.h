@@ -12,20 +12,16 @@ typedef struct _menu_struct{
     char *title;
     char (*menuitems)[128];
     char *highlighted;
-    int hookcount;
-    int maxhooks;
-    struct hook *hooks;
     void* metadata;
+    int data; //for smaller communications that dont need a full metadata struct
 } MENU;
 
 void init_Menu(MENU *p_menu, int size, int width, int height, WINDOW** window, char *title, char* highlighted, char (*menuitems)[]);
 
-void addHook_Menu(MENU *p_menu, struct hook hook);
 
-void run_Menu(MENU* p_menu);
 
 // draws menu
-void render_Menu(MENU *p_menu, char* highlighted);
+int render_Menu(void *menu);
 
 // changes selected item
 void changeselect_Menu(MENU *p_menu, int change);

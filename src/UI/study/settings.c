@@ -14,14 +14,6 @@
 
 
 
-char *flashcard_settingskeybinds[10][2] = {
-    {config.keylayout.str_dkey,"down"},
-    {config.keylayout.str_ukey,"up"},
-    {" ", " "},
-    {"<enter>", "toggle"},
-    {" ", " "},
-    {"?", "list keybinds"}
-};
 
 struct settingMetadata{
     bool settings_done;
@@ -31,13 +23,11 @@ struct settingMetadata{
     bool *vectorin;
     bool *vectorout;
     int vectorCount;
+    char (*defnNames)[128];
 };
 #define Metadata ((struct settingMetadata*)(((MENU*)menu)->metadata))
 
 
-int study_settings_keybinds(void* menu){
-    list_keybinds(6, flashcard_settingskeybinds);                         return 1;
-}
 
 int study_settings_quit(void* menu){
     erasewindow(((MENU*)menu)->window);
@@ -50,13 +40,13 @@ int study_settings_select(void* menu){
     switch(settingsmenu->selected){
         case 0:
             *(Metadata->starred) = !(*(Metadata->starred));
-            settingsmenu->highlighted[0] = *(Metadata->starred) ? '*' : 0;
-            settingsmenu->menuitems[0][19] = *(Metadata->starred)? '*' : ' ';
+            settingsmenu->highlighted[0] = *(Metadata->starred) ? 1 : 0;
+            settingsmenu->menuitems[0][19] = *(Metadata->starred)? 1 : ' ';
             break;
         case 1:
             *Metadata->shuffled = !(*Metadata->shuffled);
-            settingsmenu->highlighted[1] = *Metadata->shuffled ? '*' : 0;
-            settingsmenu->menuitems[1][19] = *Metadata->shuffled ? '*' : ' ';
+            settingsmenu->highlighted[1] = *Metadata->shuffled ? 1 : 0;
+            settingsmenu->menuitems[1][19] = *Metadata->shuffled ? 1 : ' ';
             break;
         case 3:
             sprintf(numStr, "%d", *(Metadata->questionCount));
@@ -66,7 +56,7 @@ int study_settings_select(void* menu){
             }
             strncpy(numStr,newstr ,10);
             free(newstr);
-            for(int i = 0; i < strnlen(numStr,10);i++){
+            for(unsigned int i = 0; i < strnlen(numStr,10);i++){
                 if(!isdigit(numStr[i])){
                     showmsg("Invalid Number. Please input a numeric value");
                     return 1;
@@ -79,7 +69,7 @@ int study_settings_select(void* menu){
             wbkgd(wgetparent(settingsmenu->window), COLOR_PAIR(1));
             werase(wgetparent(settingsmenu->window));
             wrefresh(wgetparent(settingsmenu->window));
-            editVectors(Metadata->vectorin, Metadata->vectorout, Metadata->vectorCount);
+            editVectors(Metadata->vectorin, Metadata->vectorout, Metadata->vectorCount, Metadata->defnNames);
             
             break;
         case 6:
@@ -90,12 +80,18 @@ int study_settings_select(void* menu){
     }
     return 1;
 }
+int study_settings_resize(void*menu){
+    touchwin(stdscr); refresh();
+    mvwin(((MENU*)menu)->window,(LINES-7)/2, (COLS-20)/2);
+    wrefresh(((MENU*)menu)->window);
+    return 1;
+}
 
 
 //get seettings for study section
-bool get_settings(FlashcardSet *flashcard_set, bool* starred_only, bool* shuffle, int* question_count, bool vectorsin[], bool vectorsout[]){
+bool get_settings(FlashcardSet *flashcard_set, bool* starred_only, bool* shuffle, int* question_count, bool vectorsin[], bool vectorsout[], char (*defnNames)[128]){
 
-    struct settingMetadata meta = {false, starred_only,shuffle, question_count,  vectorsin, vectorsout,  flashcard_set->num_columns-1};
+    struct settingMetadata meta = {false, starred_only,shuffle, question_count,  vectorsin, vectorsout,  flashcard_set->num_columns-1, defnNames};
     
     MENU setting_menu;
 
@@ -112,19 +108,21 @@ bool get_settings(FlashcardSet *flashcard_set, bool* starred_only, bool* shuffle
 
      
     // character from getch()
-    flags[0] = *starred_only ? '*' : 0;
-    items[0][19] = *starred_only ? '*' : ' ';
-    flags[1] = *shuffle ? '*' : 0;
-    items[1][19] = *shuffle ? '*' : ' ';
+    flags[0] = *starred_only ? 1 : 0;
+    items[0][19] = *starred_only ? 1 : ' ';
+    flags[1] = *shuffle ? 1 : 0;
+    items[1][19] = *shuffle ? 1 : ' ';
 
-    addHook_Menu(&setting_menu, (struct hook){config.keylayout.dkey, &menu_down});
-    addHook_Menu(&setting_menu, (struct hook){config.keylayout.ukey, &menu_up});
-    addHook_Menu(&setting_menu, (struct hook){27, &study_settings_quit});
-    addHook_Menu(&setting_menu, (struct hook){'q', &study_settings_quit});
-    addHook_Menu(&setting_menu, (struct hook){'?', &study_settings_keybinds});
-    addHook_Menu(&setting_menu, (struct hook){10, &study_settings_select});
-    run_Menu(&setting_menu);
-    free(setting_menu.hooks);
+    bind_keys(settings_keybinds, render_Menu, 8)
+        {config.keylayout.dkey,config.keylayout.str_dkey,"down",menu_down},
+        {config.keylayout.ukey,config.keylayout.str_ukey,"up",menu_up},
+        {-1, " ", " ",NULL},
+        {10,"<enter>", "toggle",study_settings_select},
+        {27," ", " ", quit},
+        {'q',"q / <esc>", "quit", quit},
+        {KEY_RESIZE, "? / <ctrl+/>", "list keybinds",&study_settings_resize}
+    };
+    run(&setting_menu,settings_keybinds,false);
     return meta.settings_done;
 
 

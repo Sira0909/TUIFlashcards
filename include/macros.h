@@ -25,10 +25,13 @@
 //for keybinds
 #define ctrl(x)           ((x) & 0x1f)
 
+int my_itoa(int i, char* a);
 char* trim_whitespaces(char *str);
 
 int is_all_space(char *string);
 void shufflePreserveGraphemes(char* string);
+unsigned int stringlen(const char* string);
+unsigned int graphemeIndex(const char* string, int index);
 
 #define handleAccents(Form) \
                     case '`': \

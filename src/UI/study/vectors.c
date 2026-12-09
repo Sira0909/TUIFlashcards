@@ -1,3 +1,4 @@
+#include <curses.h>
 #include <study.h>
 #include <stdlib.h>
 #include <config.h>
@@ -7,16 +8,6 @@
 #include <UI.h>
 
 
-char *vectorKeybinds[8][2] = {
-    {config.keylayout.str_dkey,"down"},
-    {config.keylayout.str_ukey,"up"},
-    {" ", " "},
-    {"<enter>", "toggle"},
-    {"a", "select all"},
-    {"c", "deselect all"},
-    {" ", " "},
-    {"?", "list keybinds"}
-};
 struct vectorMetadata{
     bool *vectorin;
     bool *vectorout;
@@ -25,43 +16,53 @@ struct vectorMetadata{
 #define Metadata ((struct vectorMetadata*)(((TABLE*)table)->metadata))
 
 
-int vector_quit(void* table){return -1;}
-int vector_keybinds(void*table){
-    list_keybinds(8, vectorKeybinds);                         return 1;
-}
+int vector_quit(__attribute__((unused)) void* table){return -1;}
 int vector_select(void*table){
     TABLE* Table = (TABLE*) table;
     if( Table->selected_col==0){
         Metadata->vectorin[Table->selected_row] = !Metadata->vectorin[Table->selected_row];
-        sprintf(Table->table_data[0][Table->selected_row], "[%c] Definition %d", (Metadata->vectorin[Table->selected_row]) ?'x':' ', Table->selected_row);//TODO: support names
+        Table->table_data[0][Table->selected_row][1] = (Metadata->vectorin[Table->selected_row]) ?'x':' ';
     }
     if( Table->selected_col==1){
         Metadata->vectorout[Table->selected_row] = !Metadata->vectorout[Table->selected_row];
-        sprintf(Table->table_data[1][Table->selected_row], "[%c] Definition %d", (Metadata->vectorout[Table->selected_row]) ?'x':' ', Table->selected_row);//TODO: support names
+        Table->table_data[1][Table->selected_row][1] = (Metadata->vectorout[Table->selected_row]) ?'x':' ';
     }
     return 1;
 }
 int vector_all(void*table){
     TABLE* Table = (TABLE*) table;
     for(int i = 0; i < Metadata->vectorCount;i++){
-        Metadata->vectorin[Table->selected_row] = true;
-        Metadata->vectorout[Table->selected_row] = true;
-        sprintf(Table->table_data[0][Table->selected_row], "[x] Definition %d", Table->selected_row);//TODO: support names
-        sprintf(Table->table_data[1][Table->selected_row], "[x] Definition %d", Table->selected_row);//TODO: support names
+        Metadata->vectorin[i] = true;
+        Metadata->vectorout[i] = true;
+        Table->table_data[0][i][1] = 'x';
+        Table->table_data[1][i][1] = 'x';
     }
     return 1;
 }
 int vector_none(void*table){
     TABLE* Table = (TABLE*) table;
     for(int i = 0; i < Metadata->vectorCount;i++){
-        Metadata->vectorin[Table->selected_row]  = false;
-        Metadata->vectorout[Table->selected_row] = false;
-        sprintf(Table->table_data[0][Table->selected_row], "[ ] Definition %d", Table->selected_row);//TODO: support names
-        sprintf(Table->table_data[1][Table->selected_row], "[ ] Definition %d", Table->selected_row);//TODO: support names
+        Metadata->vectorin[i]  = false;
+        Metadata->vectorout[i] = false;
+        Table->table_data[0][i][1] = ' ';
+        Table->table_data[1][i][1] = ' ';
     }
     return 1;
 }
-void editVectors(bool *vectorin,bool *vectorout,int vectorCount){
+int render_vector(void* Table){
+    touchwin(wgetparent(((TABLE*)Table)->window));
+    wnoutrefresh(wgetparent(((TABLE*)Table)->window));
+    render_Table(Table);
+    return 1;
+}
+int vector_resize(void*Table){
+    touchwin(stdscr); refresh();
+    mvwin(wgetparent(((TABLE*)Table)->window),(LINES-((TABLE*)Table)->height)/2, (COLS-((TABLE*)Table)->width)/2);
+    mvwin(((TABLE*)Table)->window,(LINES-((TABLE*)Table)->height)/2+1, (COLS-((TABLE*)Table)->width)/2+1);
+    wrefresh(((TABLE*)Table)->window);
+    return 1;
+}
+void editVectors(bool *vectorin,bool *vectorout,int vectorCount, char (*defnNames)[128]){
     struct vectorMetadata meta = {vectorin,vectorout,vectorCount};
     TABLE vectorTable;
 
@@ -74,15 +75,15 @@ void editVectors(bool *vectorin,bool *vectorout,int vectorCount){
         bool selectin=vectorin[i];
         bool selectout=vectorout[i];
 
-        sprintf(items[0][i], "[%c] Definition %d", (selectin) ?'x':' ', i);//TODO: support names
-        sprintf(items[1][i], "[%c] Definition %d", (selectout)?'x':' ', i);//TODO: support names
-        selected[i]='*';//maybe change
+        sprintf(items[0][i], "[%c] %s", (selectin) ?'x':' ', defnNames[i]);
+        sprintf(items[1][i], "[%c] %s", (selectout)?'x':' ', defnNames[i]);
+        selected[i]=1;//maybe change
     }
 
 
 
     int width = 43; //1+21*2
-    int height = min(vectorCount+4, LINES-4);
+    int height = min(vectorCount+1, LINES-4);
     WINDOW *vector_window, *table_window;
     vector_window = create_newwin(height+2, width+2, (LINES - height)/2, (COLS - width)/2);
     table_window = derwin(vector_window,height, width, 1, 1);
@@ -97,20 +98,23 @@ void editVectors(bool *vectorin,bool *vectorout,int vectorCount){
     wrefresh(vector_window);
 
      
-    // character from getch()
+    bind_keys(vectorKeybinds, render_vector, 12)
+        {config.keylayout.dkey,config.keylayout.str_dkey,"down", &table_down},
+        {config.keylayout.ukey,config.keylayout.str_ukey,"up",   &table_up},
+        {config.keylayout.lkey,config.keylayout.str_lkey,"left", &table_left},
+        {config.keylayout.rkey,config.keylayout.str_rkey,"right",&table_right},
+        {-1, " ", " ",NULL},
+        {10, "<enter>", "toggle", &vector_select},
+        {'a',"a", "select all", &vector_all},
+        {'c',"c", "deselect all", &vector_none},
+        {KEY_RESIZE," ", " ",vector_resize},
+        {'q', "q / <esc>", "quit",&quit},
+        {27, "? / <ctrl+/>", "list keybinds",quit}
+    };
 
-    addHook_Table(&vectorTable, (struct hook){config.keylayout.lkey, &table_left});
-    addHook_Table(&vectorTable, (struct hook){config.keylayout.dkey, &table_down});
-    addHook_Table(&vectorTable, (struct hook){config.keylayout.ukey, &table_up});
-    addHook_Table(&vectorTable, (struct hook){config.keylayout.rkey, &table_right});
-    addHook_Table(&vectorTable, (struct hook){27, &vector_quit});
-    addHook_Table(&vectorTable, (struct hook){'q', &vector_quit});
-    addHook_Table(&vectorTable, (struct hook){'?', &vector_keybinds});
-    addHook_Table(&vectorTable, (struct hook){10, &vector_select});
-    addHook_Table(&vectorTable, (struct hook){'a',&vector_all});
-    addHook_Table(&vectorTable, (struct hook){'c',&vector_none});
-    run_Table(    &vectorTable);
+    run(&vectorTable,vectorKeybinds,false);
     erasewindow(table_window);
     erasewindow(vector_window);
-    free(vectorTable.hooks);
+    free(items[0]);
+    free(items[1]);
 }
