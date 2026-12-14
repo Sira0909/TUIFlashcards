@@ -145,7 +145,7 @@ void _editList(FlashcardSet* flashcardset, struct EditorMetadata metadata ){
         {27, "? / <ctrl+/>", "list keybinds", &editor_quit}
     };
 
-
+    scrollok(edit_list_menu_window, false);
     run(&flashcardTable,editkeybinds,false);
 
     for(int i=0; i<flashcardTable.num_cols;i++){

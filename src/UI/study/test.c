@@ -51,6 +51,7 @@ typedef struct _testMetadata{
     bool submitted;
 } testMetadata;
 #define Metadata ((testMetadata*)metadata)
+
 int test_accent(void* metadata);
 int test_tilde(void* metadata);
 int test_default(void* defaultparams);
@@ -627,9 +628,9 @@ int test_tilde(void* metadata){
 }
 int test_default(void* defaultparams){
     void* metadata=((defaultKeybindParameters*)defaultparams)->state;
-    int ch = ((defaultKeybindParameters*)defaultparams)->ch|0b100000; //lowercase`
-                                                                      
+    int ch = ((defaultKeybindParameters*)defaultparams)->ch;
     if((field_opts(current_field(Metadata->response))&O_AUTOSKIP)){ // if a multiple choice / match question
+        ch = ch|0b100000; //lowercase`
         if(field_index(current_field(Metadata->response))/Metadata->perSect==0 &&'a'<=ch&&ch<'a'+Metadata->perPage){ //ensure limited to letters
             int currentIndex = field_index(current_field(Metadata->response));
             char current = field_buffer(current_field(Metadata->response), 0)[0];

@@ -218,7 +218,7 @@ bool MC_setup(struct MultipleChoice_metadata* metadata, FlashcardSet* flashcard_
 #define MIN_LEN 51
     metadata->maxlength = MIN_LEN;
     for(int i = 0; i<Metadata->question_count;i++){
-        if (stringlen(flashcard_set->cards[metadata->order[i]].term)> metadata->maxlength)
+        if (stringlen(flashcard_set->cards[metadata->order[i]].term)>metadata->maxlength)
         {
             metadata->maxlength = stringlen(flashcard_set->cards[metadata->order[i]].term);
         }
@@ -235,16 +235,16 @@ bool MC_setup(struct MultipleChoice_metadata* metadata, FlashcardSet* flashcard_
     int ansBoxHeight = 5;
     int ansBoxWidth = maxlength/2;
     int text_height = boxHeight-2-(ansBoxHeight*2);
-    metadata->responseWindow = create_newwin(maxlength/3, maxlength+2,(LINES - maxlength/4)/2,(COLS - maxlength)/2);
+    metadata->responseWindow = create_newwin(maxlength/3, 2*ansBoxWidth+3,(LINES - maxlength/4)/2,(COLS - maxlength)/2);
     metadata->text  = derwin(metadata->responseWindow, text_height, maxlength, 1, 1);
     metadata->ans[0][0] = derwin(metadata->responseWindow, ansBoxHeight, ansBoxWidth, (boxHeight)-(2*ansBoxHeight+1),  1               );
     metadata->ans[0][1] = derwin(metadata->responseWindow, ansBoxHeight, ansBoxWidth, (boxHeight)-(ansBoxHeight+1),   1               );
-    metadata->ans[1][0] = derwin(metadata->responseWindow, ansBoxHeight, ansBoxWidth, (boxHeight)-(2*ansBoxHeight+1),  2+maxlength/2   );
-    metadata->ans[1][1] = derwin(metadata->responseWindow, ansBoxHeight, ansBoxWidth, (boxHeight)-(ansBoxHeight+1),   2+maxlength/2   );
+    metadata->ans[1][0] = derwin(metadata->responseWindow, ansBoxHeight, ansBoxWidth, (boxHeight)-(2*ansBoxHeight+1),  2+ansBoxWidth   );
+    metadata->ans[1][1] = derwin(metadata->responseWindow, ansBoxHeight, ansBoxWidth, (boxHeight)-(ansBoxHeight+1),   2+ansBoxWidth   );
     metadata->ansBox[0][0] = derwin(metadata->responseWindow, ansBoxHeight-2, ansBoxWidth-2, (boxHeight)-ansBoxHeight*2,   2               );
     metadata->ansBox[0][1] = derwin(metadata->responseWindow, ansBoxHeight-2, ansBoxWidth-2, (boxHeight)-ansBoxHeight  ,   2               );
-    metadata->ansBox[1][0] = derwin(metadata->responseWindow, ansBoxHeight-2, ansBoxWidth-2, (boxHeight)-ansBoxHeight*2,   3+maxlength/2   );
-    metadata->ansBox[1][1] = derwin(metadata->responseWindow, ansBoxHeight-2, ansBoxWidth-2, (boxHeight)-ansBoxHeight  ,   3+maxlength/2   );
+    metadata->ansBox[1][0] = derwin(metadata->responseWindow, ansBoxHeight-2, ansBoxWidth-2, (boxHeight)-ansBoxHeight*2,   3+ansBoxWidth   );
+    metadata->ansBox[1][1] = derwin(metadata->responseWindow, ansBoxHeight-2, ansBoxWidth-2, (boxHeight)-ansBoxHeight  ,   3+ansBoxWidth   );
     metadata->resultwin=NULL;
     #undef maxlength
 

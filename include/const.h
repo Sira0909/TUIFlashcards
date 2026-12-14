@@ -1,4 +1,4 @@
-#define ReleaseVersion "0.3"
+#define ReleaseVersion "0.4"
 
 #include <limits.h>
 #ifndef PATH_MAX
